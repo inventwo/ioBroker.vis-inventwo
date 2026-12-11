@@ -32,9 +32,30 @@ jobs:
           # Uncomment the following line if your adapter cannot be installed using 'npm ci'
           # install-command: 'npm install'
 
-   # Deploys the final package to NPM
-  deploy:
+  # Runs adapter tests on all supported node versions
+  # This is a widget-only adapter (onlyWWW) without node runtime code,
+  # so the "integration" tests are the package file checks.
+  adapter-tests:
     needs: [check-and-lint]
+
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x, 26.x]
+        os: [ubuntu-latest]
+
+    steps:
+      - uses: ioBroker/testing-action-adapter@v1
+        with:
+          node-version: ${{ matrix.node-version }}
+          os: ${{ matrix.os }}
+          integration-test-command: 'npm run test:package'
+
+  # Deploys the final package to NPM
+  deploy:
+    needs: [check-and-lint, adapter-tests]
 
     # Trigger this step only when a commit on master is tagged with a version number
     if: |
